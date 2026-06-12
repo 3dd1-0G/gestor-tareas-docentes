@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Calificar QR</title>
+<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: #f3f6fb;
+    color: #000000;
+    min-height: 100vh;
+    padding: 16px;
+  }
+  .container { max-width: 480px; margin: 0 auto; }
+  h1 { font-size: 20px; font-weight: 700; margin-bottom: 4px; }
+  .subtitle { font-size: 13px; margin-bottom: 18px; }
+  .card {
+    background: #ffffff; border: 1px solid #cdd5df;
+    border-radius: 12px; padding: 16px; margin-bottom: 14px;
+  }
+  .card h2 { font-size: 15px; font-weight: 600; margin-bottom: 8px; }
+  .card p { font-size: 13px; line-height: 1.5; }
+
+  #scanner-container {
+    border-radius: 10px; overflow: hidden;
+    border: 2px solid #cdd5df; max-width: 100%;
+  }
+  #scanner-container video { width: 100%; border-radius: 8px; }
+  .scan-status {
+    text-align: center; font-size: 13px; font-weight: 600;
+    padding: 8px; border-radius: 6px; margin-top: 6px;
+  }
+  .scan-ready { background: #e8eef5; }
+  .scan-detected { background: #d0e8d8; }
+  .scan-error { background: #f0d8e0; }
+
+  .btn {
+    display: block; width: 100%; border: none; border-radius: 8px;
+    padding: 12px 20px; font-size: 14px; font-weight: 600;
+    cursor: pointer; margin-bottom: 8px; transition: background 0.2s; color: #000000;
+  }
+  .btn-primary { background: #8db8d8; }
+  .btn-primary:hover { background: #7aa3ca; }
+  .btn-primary:disabled { background: #d4d8dc; cursor: default; }
+  .btn-secondary { background: #d4d8dc; }
+  .btn-secondary:hover { background: #c4cad0; }
+
+  .form-group { margin-bottom: 14px; }
+  .form-group label {
+    display: block; font-size: 11px; font-weight: 600;
+    text-transform: uppercase; letter-spacing: 0.3px; margin-bottom: 4px;
+  }
+  .form-group input, .form-group textarea, .form-group select {
+    width: 100%; border: 1px solid #c0cad4; border-radius: 8px;
+    padding: 10px 14px; font-size: 15px; color: #000000; font-family: inherit;
+  }
+  .form-group input:focus, .form-group textarea:focus, .form-group select:focus {
+    outline: none; border-color: #8db8d8; background: #f8fafd;
+  }
+  .form-group select {
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg width='10' height='6' viewBox='0 0 10 6' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23000' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 14px center; padding-right: 38px;
+    cursor: pointer;
+  }
+  .form-group textarea { resize: vertical; min-height: 60px; }
+
+  .toast {
+    position: fixed; bottom: 24px; left: 16px; right: 16px;
+    background: #d0e8d8; color: #000000; text-align: center;
+    padding: 14px; border-radius: 10px; font-weight: 600;
+    font-size: 14px; display: none; z-index: 100;
+  }
+  .toast.error { background: #f0d8e0; }
+  .toast.show { display: block; }
+  .hidden { display: none; }
+</style>
+</head>
+<body>
+<div class="container" id="main">
+  <h1>Calificar QR</h1>
+  <p class="subtitle" id="header-subtitle">Cargando sesion...</p>
+
+  <div class="card hidden" id="card-tarea">
+    <h2 id="tarea-titulo"></h2>
+    <p>Grupo: <strong id="tarea-grupo"></strong></p>
+    <p style="font-size:11px; margin-top:4px;">Token: <span id="token-display"></span></p>
+  </div>
+
+  <div class="card hidden" id="card-scanner">
+    <h2>Escanear QR del Alumno</h2>
+    <div id="scanner-container"></div>
+    <div class="scan-status scan-ready" id="scan-status">Verificando camara...</div>
+    <button class="btn btn-secondary" onclick="toggleCamara()" id="btn-camara" style="margin-top:8px;">Iniciar Camara</button>
+  </div>
+
+  <div class="card hidden" id="card-manual">
+    <h2>Seleccion Manual</h2>
+    <p style="font-size:12px; margin-bottom:12px;">La camara no esta disponible. Selecciona el alumno de la lista:</p>
+    <div class="form-group">
+      <label>Alumno</label>
+      <select id="manual-alumno" onchange="seleccionManual()">
+        <option value="">-- Seleccionar alumno --</option>
+      </select>
+    </div>
+  </div>
+
+  <div class="card hidden" id="card-form">
+    <h2>Alumno: <span id="alumno-nombre"></span></h2>
+    <div class="form-group">
+      <label>Calificacion (0-10)</label>
+      <input type="number" id="nota" min="0" max="10" step="0.5" value="7" placeholder="0-10">
+    </div>
+    <div class="form-group">
+      <label>Comentario</label>
+      <textarea id="comentario" placeholder="Opcional..."></textarea>
+    </div>
+    <button class="btn btn-primary" onclick="guardarCalificacion()">Guardar Calificacion</button>
+    <button class="btn btn-secondary" onclick="resetearFormulario()">Escanear / Seleccionar otro</button>
+  </div>
+
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+const params = new URLSearchParams(location.search);
+const token = params.get('token');
+let sesion = null;
+let scanner = null;
+let alumnoActual = null;
+let camaraOK = false;
+
+if (!token) {
+  document.getElementById('header-subtitle').textContent = 'Error: falta token de sesion';
+} else {
+  cargarSesion();
+}
+
+async function cargarSesion() {
+  try {
+    const r = await fetch('/api/sesion?token=' + token);
+    sesion = await r.json();
+    if (sesion.error) {
+      document.getElementById('header-subtitle').textContent = 'Error: ' + sesion.error;
+      return;
+    }
+    document.getElementById('header-subtitle').textContent = 'Listo';
+    document.getElementById('tarea-titulo').textContent = 'Tarea: ' + sesion.tarea_titulo;
+    document.getElementById('tarea-grupo').textContent = sesion.grupo_nombre + ' (' + sesion.materia + ')';
+    document.getElementById('token-display').textContent = token;
+    document.getElementById('card-tarea').classList.remove('hidden');
+    document.getElementById('card-scanner').classList.remove('hidden');
+
+    await verificarCamara();
+  } catch(e) {
+    document.getElementById('header-subtitle').textContent = 'Error de conexion';
+  }
+}
+
+async function verificarCamara() {
+  try {
+    const devices = await Html5Qrcode.getCameras();
+    if (!devices || devices.length === 0) {
+      mostrarFalloCamara('No se detecto ninguna camara en este dispositivo');
+      return;
+    }
+    await iniciarCamara();
+  } catch(e) {
+    mostrarFalloCamara('Error al acceder a la camara: ' + (e.message || e));
+  }
+}
+
+async function iniciarCamara() {
+  try {
+    scanner = new Html5Qrcode('scanner-container');
+    const configs = [
+      { facingMode: 'environment' },
+      { facingMode: 'user' },
+      { facingMode: { exact: 'environment' } },
+      {}
+    ];
+
+    let started = false;
+    let lastError = null;
+
+    for (const cfg of configs) {
+      try {
+        await scanner.start(cfg, { fps: 10, qrbox: { width: 250, height: 250 } }, onQRDetectado, onQRError);
+        started = true;
+        camaraOK = true;
+        break;
+      } catch(e) {
+        lastError = e;
+        if (scanner.isScanning) {
+          try { await scanner.stop(); } catch(_) {}
+        }
+      }
+    }
+
+    if (started) {
+      document.getElementById('btn-camara').textContent = 'Detener Camara';
+      document.getElementById('btn-camara').style.display = '';
+      document.getElementById('scan-status').textContent = 'Apuntando camara al QR del alumno...';
+      document.getElementById('scan-status').className = 'scan-status scan-ready';
+      document.getElementById('card-manual').classList.add('hidden');
+    } else {
+      mostrarFalloCamara('No se pudo iniciar la camara: ' + (lastError ? lastError.message || lastError : 'desconocido'));
+    }
+  } catch(e) {
+    mostrarFalloCamara('Error de camara: ' + (e.message || e));
+  }
+}
+
+function mostrarFalloCamara(mensaje) {
+  camaraOK = false;
+  document.getElementById('scan-status').textContent = mensaje;
+  document.getElementById('scan-status').className = 'scan-status scan-error';
+  document.getElementById('btn-camara').style.display = 'none';
+  document.getElementById('scanner-container').classList.add('hidden');
+  cargarListaManual();
+  document.getElementById('card-manual').classList.remove('hidden');
+}
+
+async function cargarListaManual() {
+  try {
+    const r = await fetch('/api/alumnos?grupo_id=' + sesion.grupo_id);
+    const alumnos = await r.json();
+    const select = document.getElementById('manual-alumno');
+    select.innerHTML = '<option value="">-- Seleccionar alumno --</option>';
+    alumnos.forEach(a => {
+      select.innerHTML += `<option value="${a.id}">${a.apellido}, ${a.nombre}</option>`;
+    });
+  } catch(e) {
+    document.getElementById('scan-status').textContent = 'Error al cargar lista de alumnos';
+  }
+}
+
+function seleccionManual() {
+  const select = document.getElementById('manual-alumno');
+  const option = select.options[select.selectedIndex];
+  if (!select.value) return;
+
+  alumnoActual = { id: parseInt(select.value), nombre: option.text.split(', ')[1], apellido: option.text.split(', ')[0] };
+  mostrarFormulario(alumnoActual.apellido + ', ' + alumnoActual.nombre);
+}
+
+function toggleCamara() {
+  if (scanner && scanner.isScanning) {
+    detenerCamara();
+    document.getElementById('btn-camara').textContent = 'Iniciar Camara';
+    document.getElementById('scan-status').textContent = 'Camara detenida';
+    document.getElementById('scan-status').className = 'scan-status scan-ready';
+  } else {
+    iniciarCamara();
+  }
+}
+
+async function detenerCamara() {
+  if (scanner && scanner.isScanning) {
+    try { await scanner.stop(); } catch(e) {}
+  }
+}
+
+function onQRDetectado(decodedText) {
+  const match = decodedText.match(/Nombre:\s*(.+?)\s*\|\s*Grupo:\s*(.+)/);
+  if (!match) {
+    document.getElementById('scan-status').textContent = 'QR no valido - intenta de nuevo';
+    document.getElementById('scan-status').className = 'scan-status scan-error';
+    setTimeout(() => {
+      document.getElementById('scan-status').textContent = 'Apuntando camara al QR del alumno...';
+      document.getElementById('scan-status').className = 'scan-status scan-ready';
+    }, 2000);
+    return;
+  }
+  buscarAlumno(match[1].trim());
+}
+
+function onQRError(err) {}
+
+async function buscarAlumno(nombre) {
+  try {
+    const r = await fetch('/api/alumnos?grupo_id=' + sesion.grupo_id);
+    const alumnos = await r.json();
+    const encontrado = alumnos.find(a =>
+      (a.nombre + ' ' + a.apellido).toLowerCase() === nombre.toLowerCase() ||
+      (a.apellido + ' ' + a.nombre).toLowerCase() === nombre.toLowerCase()
+    );
+    if (encontrado) {
+      alumnoActual = encontrado;
+      detenerCamara();
+      document.getElementById('scan-status').textContent = 'Alumno detectado: ' + encontrado.nombre + ' ' + encontrado.apellido;
+      document.getElementById('scan-status').className = 'scan-status scan-detected';
+      document.getElementById('card-scanner').classList.add('hidden');
+      mostrarFormulario(encontrado.apellido + ', ' + encontrado.nombre);
+    } else {
+      document.getElementById('scan-status').textContent = 'Alumno no encontrado en este grupo: ' + nombre;
+      document.getElementById('scan-status').className = 'scan-status scan-error';
+      setTimeout(() => {
+        document.getElementById('scan-status').textContent = 'Apuntando camara al QR del alumno...';
+        document.getElementById('scan-status').className = 'scan-status scan-ready';
+      }, 3000);
+    }
+  } catch(e) {
+    mostrarToast('Error al buscar alumno', true);
+  }
+}
+
+function mostrarFormulario(nombre) {
+  document.getElementById('alumno-nombre').textContent = nombre;
+  document.getElementById('card-form').classList.remove('hidden');
+  document.getElementById('card-manual').classList.add('hidden');
+  document.getElementById('nota').focus();
+}
+
+async function guardarCalificacion() {
+  const nota = parseFloat(document.getElementById('nota').value);
+  const comentario = document.getElementById('comentario').value.trim();
+  if (isNaN(nota) || nota < 0 || nota > 10) {
+    mostrarToast('Ingresa una calificacion valida (0-10)', true);
+    return;
+  }
+  try {
+    const r = await fetch('/api/calificar_qr', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        session_token: token,
+        alumno_id: alumnoActual.id,
+        calificacion: nota,
+        comentario: comentario
+      })
+    });
+    const data = await r.json();
+    if (data.ok) {
+      mostrarToast('Calificacion guardada: ' + alumnoActual.nombre + ' ' + alumnoActual.apellido + ' - Nota: ' + nota);
+      resetearFormulario();
+    } else {
+      mostrarToast('Error: ' + (data.error || 'desconocido'), true);
+    }
+  } catch(e) {
+    mostrarToast('Error de conexion', true);
+  }
+}
+
+function resetearFormulario() {
+  alumnoActual = null;
+  document.getElementById('nota').value = '7';
+  document.getElementById('comentario').value = '';
+  document.getElementById('card-form').classList.add('hidden');
+
+  if (camaraOK) {
+    document.getElementById('card-scanner').classList.remove('hidden');
+    document.getElementById('card-manual').classList.add('hidden');
+    document.getElementById('scan-status').textContent = 'Apuntando camara al QR del alumno...';
+    document.getElementById('scan-status').className = 'scan-status scan-ready';
+    iniciarCamara();
+  } else {
+    document.getElementById('card-manual').classList.remove('hidden');
+    cargarListaManual();
+  }
+}
+
+function mostrarToast(msg, error) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.className = 'toast' + (error ? ' error' : '') + ' show';
+  setTimeout(() => t.classList.remove('show'), 3000);
+}
+</script>
+</body>
+</html>

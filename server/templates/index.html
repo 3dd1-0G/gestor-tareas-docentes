@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Mis Tareas</title>
+<script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
+<style>
+  /* ============================================================
+     PALETA AZUL PASTEL — WEB ALUMNOS
+     Texto: #000000 en todos los elementos
+     ============================================================ */
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    background: #f3f6fb;
+    color: #000000;
+    min-height: 100vh;
+  }
+
+  .container {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 36px 20px;
+  }
+
+  /* === HEADER === */
+  h1 {
+    font-size: 24px;
+    font-weight: 700;
+    color: #000000;
+    margin-bottom: 4px;
+    letter-spacing: -0.2px;
+  }
+  .subtitle {
+    font-size: 14px;
+    font-weight: 400;
+    color: #000000;
+    margin-bottom: 28px;
+  }
+
+  /* === CARDS === */
+  .card {
+    background: #ffffff;
+    border: 1px solid #cdd5df;
+    border-radius: 12px;
+    padding: 20px 24px;
+    margin-bottom: 20px;
+  }
+  .card-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 18px;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .card-header h2 {
+    font-size: 16px;
+    font-weight: 600;
+    color: #000000;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .badge-count {
+    background: #e8eef5;
+    color: #000000;
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 12px;
+    border-radius: 20px;
+  }
+
+  /* === FORM === */
+  .form-row {
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+  .form-group {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 200px;
+  }
+  .form-group label {
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.4px;
+    margin-bottom: 6px;
+    color: #000000;
+  }
+  .form-group select {
+    border: 1px solid #c0cad4;
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 14px;
+    background: #ffffff;
+    color: #000000;
+    appearance: none;
+    cursor: pointer;
+    background-image: url("data:image/svg+xml,%3Csvg width='10' height='6' viewBox='0 0 10 6' fill='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23000' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 14px center;
+    padding-right: 38px;
+  }
+  .form-group select:focus {
+    outline: none;
+    border-color: #8db8d8;
+    background-color: #f8fafd;
+  }
+
+  /* === ALUMNO BAR === */
+  .alumno-bar {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 18px;
+    background: #e8eef5;
+    border: 1px solid #cdd5df;
+    border-radius: 10px;
+    margin-bottom: 20px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .alumno-bar .info {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 14px;
+    color: #000000;
+  }
+  .alumno-bar .info .avatar {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: #b8cce0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 17px;
+    font-weight: 700;
+    color: #000000;
+  }
+  .alumno-bar .info .nombre {
+    font-weight: 600;
+    font-size: 15px;
+  }
+  .alumno-bar .info .grupo-tag {
+    font-size: 11px;
+    background: #ffffff;
+    padding: 3px 12px;
+    border-radius: 20px;
+    color: #000000;
+    border: 1px solid #cdd5df;
+  }
+  .btn-qr {
+    background: #b8cce0;
+    color: #000000;
+    border: none;
+    border-radius: 8px;
+    padding: 9px 20px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    transition: background 0.2s;
+  }
+  .btn-qr:hover { background: #a0b8d0; }
+
+  /* === TABLES === */
+  table {
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+  th {
+    background: #e8eef5;
+    color: #000000;
+    font-weight: 600;
+    font-size: 11px;
+    text-align: left;
+    padding: 10px 14px;
+    border-bottom: 2px solid #cdd5df;
+    text-transform: uppercase;
+    letter-spacing: 0.3px;
+  }
+  td {
+    padding: 10px 14px;
+    border-bottom: 1px solid #e8edf2;
+    color: #000000;
+    font-size: 14px;
+  }
+  tr:last-child td { border-bottom: none; }
+
+  /* === BADGES === */
+  .badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 12px;
+    font-size: 11px;
+    font-weight: 600;
+  }
+  .badge-alta { background: #f0d8e0; }
+  .badge-media { background: #f0e8d0; }
+  .badge-baja { background: #d0e8d8; }
+  .nota-buena { background: #d0e8d8; padding: 3px 10px; border-radius: 12px; font-weight: 600; font-size: 13px; }
+  .nota-regular { background: #f0e8d0; padding: 3px 10px; border-radius: 12px; font-weight: 600; font-size: 13px; }
+  .nota-baja { background: #f0d8e0; padding: 3px 10px; border-radius: 12px; font-weight: 600; font-size: 13px; }
+
+  /* === EMPTY STATE === */
+  .empty {
+    text-align: center;
+    padding: 36px 20px;
+    color: #000000;
+    font-size: 13px;
+  }
+  .empty .icon { font-size: 44px; margin-bottom: 10px; display: block; }
+
+  /* === MODAL === */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.3);
+    z-index: 1000;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-overlay.active { display: flex; }
+  .modal {
+    background: #ffffff;
+    border: 1px solid #cdd5df;
+    border-radius: 16px;
+    padding: 34px;
+    text-align: center;
+    max-width: 340px;
+    width: 90%;
+    box-shadow: 0 8px 40px rgba(0,0,0,0.06);
+  }
+  .modal h3 {
+    font-size: 17px;
+    font-weight: 700;
+    color: #000000;
+    margin-bottom: 22px;
+  }
+  .modal .qr-wrapper {
+    background: #ffffff;
+    border: 2px solid #e8eef5;
+    border-radius: 12px;
+    padding: 18px;
+    display: inline-block;
+    margin-bottom: 18px;
+  }
+  .modal .qr-wrapper canvas,
+  .modal .qr-wrapper img { display: block; }
+  .modal .qr-info {
+    font-size: 14px;
+    color: #000000;
+    line-height: 1.6;
+    margin-bottom: 8px;
+  }
+  .modal .qr-info strong { font-weight: 700; }
+  .modal .btn-close {
+    margin-top: 20px;
+    background: #d4d8dc;
+    color: #000000;
+    border: none;
+    border-radius: 8px;
+    padding: 10px 30px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
+  }
+  .modal .btn-close:hover { background: #c4cad0; }
+
+  @media (max-width: 600px) {
+    .container { padding: 18px 12px; }
+    .card { padding: 16px 14px; }
+    th, td { padding: 8px 10px; font-size: 12px; }
+    h1 { font-size: 20px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Mis Tareas</h1>
+  <p class="subtitle">Selecciona tu grupo y nombre para ver tus tareas pendientes y calificaciones</p>
+
+  <div class="card">
+    <div class="form-row">
+      <div class="form-group">
+        <label>Grupo</label>
+        <select id="grupo-select" onchange="cargarAlumnos()">
+          <option value="">-- Seleccionar grupo --</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label>Alumno</label>
+        <select id="alumno-select" onchange="cargarDatos()">
+          <option value="">-- Seleccionar alumno --</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <div class="alumno-bar" id="alumno-bar">
+    <div class="info">
+      <div class="avatar" id="alumno-inicial">?</div>
+      <div>
+        <div class="nombre" id="alumno-nombre"></div>
+        <span class="grupo-tag" id="alumno-grupo"></span>
+      </div>
+    </div>
+    <button class="btn-qr" onclick="mostrarQR()">&#128257; Generar QR</button>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h2>&#128203; Tareas Pendientes</h2>
+      <span class="badge-count" id="count-pendientes">0</span>
+    </div>
+    <table id="tareas-tabla" style="display:none;">
+      <thead>
+        <tr>
+          <th>Titulo</th>
+          <th>Tipo</th>
+          <th>Fecha de Entrega</th>
+          <th>Prioridad</th>
+        </tr>
+      </thead>
+      <tbody id="tareas-tbody"></tbody>
+    </table>
+    <div class="empty" id="empty-pendientes" style="display:none;">
+      <span class="icon">&#127881;</span>
+      No tienes tareas pendientes
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-header">
+      <h2>&#128202; Calificaciones</h2>
+      <span class="badge-count" id="count-calificaciones">0</span>
+    </div>
+    <table id="calif-tabla" style="display:none;">
+      <thead>
+        <tr>
+          <th>Titulo</th>
+          <th>Tipo</th>
+          <th>Fecha</th>
+          <th>Nota</th>
+          <th>Comentario</th>
+        </tr>
+      </thead>
+      <tbody id="calif-tbody"></tbody>
+    </table>
+    <div class="empty" id="empty-calificaciones" style="display:none;">
+      <span class="icon">&#128196;</span>
+      No tienes calificaciones registradas
+    </div>
+  </div>
+</div>
+
+<div class="modal-overlay" id="modal-overlay" onclick="cerrarQR(event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <h3>Codigo QR del Alumno</h3>
+    <div class="qr-wrapper" id="qr-container"></div>
+    <div class="qr-info">
+      <strong id="qr-nombre"></strong><br>
+      <span id="qr-grupo"></span>
+    </div>
+    <button class="btn-close" onclick="cerrarQR()">Cerrar</button>
+  </div>
+</div>
+
+<script>
+let alumnoActual = null;
+
+async function fetchJSON(url) {
+  const res = await fetch(url);
+  return res.json();
+}
+
+async function cargarGrupos() {
+  const grupos = await fetchJSON('/api/grupos');
+  const select = document.getElementById('grupo-select');
+  select.innerHTML = '<option value="">-- Seleccionar grupo --</option>';
+  grupos.forEach(g => select.innerHTML += `<option value="${g.id}">${g.nombre} (${g.materia})</option>`);
+}
+
+async function cargarAlumnos() {
+  const grupoId = document.getElementById('grupo-select').value;
+  const select = document.getElementById('alumno-select');
+  select.innerHTML = '<option value="">-- Seleccionar alumno --</option>';
+  ocultarTodo();
+  if (!grupoId) return;
+  const alumnos = await fetchJSON('/api/alumnos?grupo_id=' + grupoId);
+  alumnos.forEach(a => select.innerHTML += `<option value="${a.id}">${a.apellido}, ${a.nombre}</option>`);
+}
+
+async function cargarDatos() {
+  const alumnoId = document.getElementById('alumno-select').value;
+  if (!alumnoId) { ocultarTodo(); return; }
+  alumnoActual = alumnoId;
+
+  const [tareasData, califData] = await Promise.all([
+    fetchJSON('/api/tareas?alumno_id=' + alumnoId),
+    fetchJSON('/api/calificaciones?alumno_id=' + alumnoId)
+  ]);
+
+  const alumno = tareasData.alumno;
+  if (alumno) {
+    document.getElementById('alumno-nombre').textContent = alumno.nombre + ' ' + alumno.apellido;
+    document.getElementById('alumno-inicial').textContent = alumno.nombre.charAt(0).toUpperCase();
+    document.getElementById('alumno-grupo').textContent = alumno.grupo_nombre;
+    document.getElementById('alumno-bar').style.display = 'flex';
+  }
+
+  // Pendientes
+  const tareas = tareasData.tareas || [];
+  const tbodyP = document.getElementById('tareas-tbody');
+  tbodyP.innerHTML = '';
+  if (tareas.length) {
+    tareas.forEach(t => {
+      const bc = t.prioridad === 'alta' ? 'badge-alta' : t.prioridad === 'media' ? 'badge-media' : 'badge-baja';
+      tbodyP.innerHTML += `<tr>
+        <td>${t.titulo}</td>
+        <td>${t.tipo.charAt(0).toUpperCase() + t.tipo.slice(1)}</td>
+        <td>${t.fecha_entrega}</td>
+        <td><span class="badge ${bc}">${t.prioridad.charAt(0).toUpperCase() + t.prioridad.slice(1)}</span></td>
+      </tr>`;
+    });
+    document.getElementById('tareas-tabla').style.display = '';
+    document.getElementById('empty-pendientes').style.display = 'none';
+    document.getElementById('count-pendientes').textContent = tareas.length;
+  } else {
+    document.getElementById('tareas-tabla').style.display = 'none';
+    document.getElementById('empty-pendientes').style.display = '';
+    document.getElementById('count-pendientes').textContent = '0';
+  }
+
+  // Calificaciones
+  const califs = califData || [];
+  const tbodyC = document.getElementById('calif-tbody');
+  tbodyC.innerHTML = '';
+  if (califs.length) {
+    califs.forEach(c => {
+      const nota = c.calificacion != null ? c.calificacion : 0;
+      const notaClass = nota >= 7 ? 'nota-buena' : nota >= 5 ? 'nota-regular' : 'nota-baja';
+      tbodyC.innerHTML += `<tr>
+        <td>${c.titulo}</td>
+        <td>${c.tipo.charAt(0).toUpperCase() + c.tipo.slice(1)}</td>
+        <td>${c.fecha_entrega}</td>
+        <td><span class="${notaClass}">${nota}</span></td>
+        <td>${c.comentario || '-'}</td>
+      </tr>`;
+    });
+    document.getElementById('calif-tabla').style.display = '';
+    document.getElementById('empty-calificaciones').style.display = 'none';
+    document.getElementById('count-calificaciones').textContent = califs.length;
+  } else {
+    document.getElementById('calif-tabla').style.display = 'none';
+    document.getElementById('empty-calificaciones').style.display = '';
+    document.getElementById('count-calificaciones').textContent = '0';
+  }
+}
+
+function ocultarTodo() {
+  document.getElementById('alumno-bar').style.display = 'none';
+  document.getElementById('tareas-tabla').style.display = 'none';
+  document.getElementById('empty-pendientes').style.display = 'none';
+  document.getElementById('calif-tabla').style.display = 'none';
+  document.getElementById('empty-calificaciones').style.display = 'none';
+  document.getElementById('count-pendientes').textContent = '0';
+  document.getElementById('count-calificaciones').textContent = '0';
+  alumnoActual = null;
+}
+
+function mostrarQR() {
+  if (!alumnoActual) return;
+  const nombre = document.getElementById('alumno-nombre').textContent;
+  const grupo = document.getElementById('alumno-grupo').textContent;
+  const textoQR = `Nombre: ${nombre} | Grupo: ${grupo}`;
+
+  document.getElementById('qr-nombre').textContent = nombre;
+  document.getElementById('qr-grupo').textContent = 'Grupo: ' + grupo;
+
+  const qrContainer = document.getElementById('qr-container');
+  qrContainer.innerHTML = '';
+  new QRCode(qrContainer, {
+    text: textoQR,
+    width: 200,
+    height: 200,
+    colorDark: '#000000',
+    colorLight: '#ffffff',
+    correctLevel: QRCode.CorrectLevel.M
+  });
+
+  document.getElementById('modal-overlay').classList.add('active');
+}
+
+function cerrarQR(e) {
+  if (e && e.target !== document.getElementById('modal-overlay')) return;
+  document.getElementById('modal-overlay').classList.remove('active');
+}
+
+cargarGrupos();
+</script>
+</body>
+</html>
